@@ -36,6 +36,9 @@ HOST = os.environ.get("CPAL_HOST", "127.0.0.1")
 PORT = int(os.environ.get("CPAL_PORT", "8000"))
 ROBOT_SEND_SESSIONS = {}
 ROBOT_SEND_SESSIONS_LOCK = threading.Lock()
+ROBOT_SEND_SESSION_TTL_SECONDS = 60 * 60
+ROBOT_SEND_SESSION_LIMIT = 100
+ROBOT_SEND_TRANSCRIPT_LIMIT = 256 * 1024
 JSON_WRITE_LOCK = threading.Lock()
 MAX_REQUEST_BYTES = 32 * 1024 * 1024
 
@@ -279,6 +282,7 @@ def create_robot_send_session():
             "created_at": time.time(),
             "updated_at": time.time(),
         }
+        prune_robot_send_sessions_locked()
     return session_id
 
 
@@ -288,7 +292,8 @@ def append_robot_send_session(session_id, line):
         if not session:
             return
         current = session.get("transcript", "")
-        session["transcript"] = f"{current}\n{line}".strip() if current else line
+        transcript = f"{current}\n{line}".strip() if current else line
+        session["transcript"] = transcript[-ROBOT_SEND_TRANSCRIPT_LIMIT:]
         session["updated_at"] = time.time()
 
 
@@ -304,8 +309,25 @@ def finalize_robot_send_session(session_id, status, error=""):
 
 def get_robot_send_session(session_id):
     with ROBOT_SEND_SESSIONS_LOCK:
+        prune_robot_send_sessions_locked()
         session = ROBOT_SEND_SESSIONS.get(session_id)
         return dict(session) if session else None
+
+
+def prune_robot_send_sessions_locked():
+    now = time.time()
+    expired_ids = [
+        session_id
+        for session_id, session in ROBOT_SEND_SESSIONS.items()
+        if now - float(session.get("updated_at") or session.get("created_at") or now) > ROBOT_SEND_SESSION_TTL_SECONDS
+    ]
+    for session_id in expired_ids:
+        ROBOT_SEND_SESSIONS.pop(session_id, None)
+    overflow = len(ROBOT_SEND_SESSIONS) - ROBOT_SEND_SESSION_LIMIT
+    if overflow > 0:
+        oldest = sorted(ROBOT_SEND_SESSIONS.values(), key=lambda session: float(session.get("updated_at") or 0))
+        for session in oldest[:overflow]:
+            ROBOT_SEND_SESSIONS.pop(session.get("id"), None)
 
 
 def normalize_terminal_text(value):

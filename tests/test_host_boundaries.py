@@ -1,5 +1,7 @@
 import unittest
+import time
 
+import server
 from host_services.pattern_engines.registry import build_pattern_candidates_host
 from host_services.grippers.registry import get_gripper_catalog
 from server import is_allowed_static_path
@@ -54,6 +56,31 @@ class GripperRegistryTests(unittest.TestCase):
         self.assertIn("condor-gripper", family_ids)
         self.assertIn("dmvd-fork-gripper", asset_ids)
         self.assertIn("dv-gr-24-1", asset_ids)
+
+
+class RobotSessionTests(unittest.TestCase):
+    def tearDown(self):
+        with server.ROBOT_SEND_SESSIONS_LOCK:
+            server.ROBOT_SEND_SESSIONS.clear()
+
+    def test_session_store_is_bounded_and_expired_sessions_are_removed(self):
+        now = time.time()
+        with server.ROBOT_SEND_SESSIONS_LOCK:
+            for index in range(server.ROBOT_SEND_SESSION_LIMIT + 5):
+                session_id = f"session-{index}"
+                server.ROBOT_SEND_SESSIONS[session_id] = {
+                    "id": session_id,
+                    "created_at": now,
+                    "updated_at": now + index,
+                }
+            server.ROBOT_SEND_SESSIONS["expired"] = {
+                "id": "expired",
+                "created_at": now - server.ROBOT_SEND_SESSION_TTL_SECONDS - 1,
+                "updated_at": now - server.ROBOT_SEND_SESSION_TTL_SECONDS - 1,
+            }
+            server.prune_robot_send_sessions_locked()
+            self.assertLessEqual(len(server.ROBOT_SEND_SESSIONS), server.ROBOT_SEND_SESSION_LIMIT)
+            self.assertNotIn("expired", server.ROBOT_SEND_SESSIONS)
 
 
 if __name__ == "__main__":
