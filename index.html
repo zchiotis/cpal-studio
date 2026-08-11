@@ -1,0 +1,1324 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Condor Palletizing Studio</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="./styles.css?v=20260322-154400" />
+  </head>
+  <body>
+    <div class="startup-loading-screen" id="startupLoadingScreen" aria-live="polite">
+      <div class="startup-loading-card">
+        <img class="startup-loading-logo" src="./condor_logo.png" alt="Condor logo" />
+        <div class="startup-loading-title">Condor Palletizing Studio</div>
+        <div class="startup-loading-copy" id="startupLoadingText">Loading...</div>
+        <div class="startup-loading-progress">
+          <div class="startup-loading-progress-bar" id="startupLoadingProgressBar"></div>
+        </div>
+      </div>
+    </div>
+    <div class="app-shell">
+      <div class="sidebar-drawer-backdrop" id="sidebarDrawerBackdrop"></div>
+      <aside class="sidebar" id="appSidebar">
+        <div class="brand">
+          <div class="brand-top">
+            <div class="brand-lockup"><img class="brand-logo" src="./condor_logo.png" alt="Condor logo" /><p class="eyebrow">Condor Robotics</p></div>
+          </div>
+          <h1>Condor Palletizing Studio</h1>
+        </div>
+
+        <section class="panel sidebar-panel active" data-sidebar-panel="recipe">
+          <h2>Load Setup</h2>
+          <div class="section-toolbar">
+            <label class="interlock-toggle">
+              <span>Edit</span>
+              <input id="settingsUnlocked" type="checkbox" />
+            </label>
+          </div>
+          <div class="form-stack">
+            <label class="full-row">
+              <span>Pallet preset</span>
+              <select id="palletPreset" data-lockable="true">
+                <option value="1200x800x150" selected>1200 x 800 x 150</option>
+                <option value="1200x1000x144">1200 x 1000 x 144</option>
+              </select>
+            </label>
+            <label class="full-row">
+              <span>Product type</span>
+              <select id="productType" data-lockable="true"></select>
+            </label>
+            <div class="group-card">
+              <div class="group-title">Box dimensions (mm)</div>
+              <div class="triple-grid">
+                <label>
+                  <span>Length</span>
+                  <input id="boxLength" data-lockable="true" type="number" min="10" step="1" value="400" />
+                </label>
+                <label>
+                  <span>Width</span>
+                  <input id="boxWidth" data-lockable="true" type="number" min="10" step="1" value="250" />
+                </label>
+                <label>
+                  <span>Height</span>
+                  <input id="boxHeight" data-lockable="true" type="number" min="10" step="1" value="220" />
+                </label>
+              </div>
+            </div>
+            <label class="full-row">
+              <span>Max layers</span>
+              <input id="maxLayers" data-lockable="true" type="number" min="1" step="1" value="4" />
+            </label>
+            <label class="full-row">
+              <span>Box margin (mm)</span>
+              <input id="boxMargin" data-lockable="true" type="number" min="0" step="1" value="8" />
+            </label>
+            <label class="full-row">
+              <span>Compression / overlying layer (%)</span>
+              <input id="layerCompressionRatio" data-lockable="true" type="number" min="0" max="20" step="0.1" value="0" />
+            </label>
+            <label class="full-row">
+              <span>Allowed pallet overhang (mm)</span>
+              <input id="palletOverhang" data-lockable="true" type="number" min="0" step="1" value="0" />
+            </label>
+            <label class="toggle full-row">
+              <span>Carton interlayer</span>
+              <input id="interlayerEnabled" data-lockable="true" type="checkbox" checked />
+            </label>
+            <label class="full-row">
+              <span>Interlayer thickness (mm)</span>
+              <input id="interlayerThickness" data-lockable="true" type="number" min="0" step="1" value="3" />
+            </label>
+          </div>
+          <div class="interlayer-panel" id="interlayerPanel"></div>
+        </section>
+
+        <section class="panel sidebar-panel active" data-sidebar-panel="recipe">
+          <h2>Palletizing Offset</h2>
+          <div class="form-grid">
+            <label>
+              <span>Offset X (mm)</span>
+              <input id="offsetX" data-lockable="true" type="number" step="1" value="0" />
+            </label>
+            <label>
+              <span>Offset Y (mm)</span>
+              <input id="offsetY" data-lockable="true" type="number" step="1" value="0" />
+            </label>
+          </div>
+          <p class="help-text">
+            Moves the entire palletizing pattern relative to the pallet corner origin.
+          </p>
+        </section>
+
+        <section class="panel sidebar-panel" data-sidebar-panel="overview">
+          <h2>Overview</h2>
+          <label class="full-row">
+            <span>Called recipe</span>
+            <select id="overviewRecipeSelect"></select>
+          </label>
+          <label class="full-row">
+            <span>Assigned robot</span>
+            <select id="overviewRobotAssignment"></select>
+          </label>
+          <label class="full-row">
+            <span>Pick source</span>
+            <select id="overviewPickSource"></select>
+          </label>
+          <label class="full-row">
+            <span>Pallet frame</span>
+            <select id="overviewPalletFrame"></select>
+          </label>
+            <button type="button" id="loadRecipeToRobotBtn" class="runtime-load-button">Load Recipe to Robot</button>
+          <div class="gripper-info" id="overviewInfo"></div>
+        </section>
+
+        <section class="panel sidebar-panel active" data-sidebar-panel="recipe">
+          <h2>Robot Gripping</h2>
+          <div class="form-stack">
+            <div class="group-card">
+              <div class="group-title">Grip Setup</div>
+              <div class="form-grid">
+                <label>
+                  <span>Installed gripper</span>
+                  <select id="recipeInstalledGripperSelect" data-lockable="true"></select>
+                </label>
+                <label>
+                  <span>Grip mode</span>
+                  <select id="gripMode" data-lockable="true">
+                    <option value="vacuum">Vacuum top pick</option>
+                    <option value="clamp-length">Clamp on width faces</option>
+                    <option value="clamp-width">Clamp on length faces</option>
+                  </select>
+                </label>
+                <label>
+                  <span>Boxes per pick</span>
+                  <input id="boxesPerPick" data-lockable="true" type="number" min="1" step="1" value="1" />
+                </label>
+                <label>
+                  <span>Approach height (mm)</span>
+                  <input id="approachHeight" data-lockable="true" type="number" min="0" step="1" value="120" />
+                </label>
+              </div>
+            </div>
+
+            <div class="group-card">
+              <div class="group-title">Pick XYZT</div>
+              <div class="form-grid">
+                <label>
+                  <span>Pick X (mm)</span>
+                  <input id="pickX" data-lockable="true" type="number" step="1" value="-650" />
+                </label>
+                <label>
+                  <span>Pick Y (mm)</span>
+                  <input id="pickY" data-lockable="true" type="number" step="1" value="250" />
+                </label>
+                <label>
+                  <span>Pick Z (mm)</span>
+                  <input id="pickZ" data-lockable="true" type="number" step="1" value="220" />
+                </label>
+                <label>
+                  <span>Pick T (deg)</span>
+                  <input id="pickRz" data-lockable="true" type="number" step="1" value="0" />
+                </label>
+              </div>
+            </div>
+
+            <div class="group-card">
+              <div class="group-title">Tool Origin & Beam</div>
+              <div class="form-grid">
+                <label>
+                  <span>Tool origin X (mm)</span>
+                  <input id="toolOriginX" data-lockable="true" type="number" step="1" value="0" />
+                </label>
+                <label>
+                  <span>Tool origin Y (mm)</span>
+                  <input id="toolOriginY" data-lockable="true" type="number" step="1" value="0" />
+                </label>
+                <label>
+                  <span>Tool origin Z (mm)</span>
+                  <input id="toolOriginZ" data-lockable="true" type="number" step="1" value="0" />
+                </label>
+                <label>
+                  <span>Gripper length (mm)</span>
+                  <input id="gripperLength" data-lockable="true" type="number" min="1" step="1" value="900" />
+                </label>
+              </div>
+            </div>
+
+            <div class="group-card">
+              <div class="group-title">Gripper Limits</div>
+              <div class="form-grid">
+                <label>
+                  <span>Allowed overhang (%)</span>
+                  <input id="gripperOverhang" data-lockable="true" type="number" min="0" max="25" step="0.5" value="5" />
+                </label>
+                <label>
+                  <span>Min Dgrip (mm)</span>
+                  <input id="gripMin" data-lockable="true" type="number" min="0" step="1" value="180" />
+                </label>
+                <label>
+                  <span>Max Dgrip (mm)</span>
+                  <input id="gripMax" data-lockable="true" type="number" min="0" step="1" value="420" />
+                </label>
+                <label>
+                  <span>Grip open axis (mm)</span>
+                  <input id="gripOpen" data-lockable="true" type="number" min="0" step="1" value="460" />
+                </label>
+                <label>
+                  <span>Grip close axis (mm)</span>
+                  <input id="gripClose" data-lockable="true" type="number" min="0" step="1" value="260" />
+                </label>
+              </div>
+            </div>
+
+            <div class="group-card vacuum-only" id="vacuumPadGroup">
+              <div class="group-title">Vacuum Pad</div>
+              <div class="form-grid">
+                <label>
+                  <span>Vacuum pad length (mm)</span>
+                  <input id="vacuumPadLength" data-lockable="true" type="number" min="0" step="1" value="320" />
+                </label>
+                <label>
+                  <span>Vacuum pad width (mm)</span>
+                  <input id="vacuumPadWidth" data-lockable="true" type="number" min="0" step="1" value="180" />
+                </label>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel sidebar-panel" data-sidebar-panel="system">
+          <h2>System Configuration</h2>
+          <div class="system-tab-bar">
+            <button class="system-tab-button" data-system-tab="general">General</button>
+            <button class="system-tab-button" data-system-tab="robot-cell">Robot Cell</button>
+            <button class="system-tab-button" data-system-tab="gripper-configurator">Gripper Configurator</button>
+            <button class="system-tab-button" data-system-tab="edge-connectivity">Edge Connections</button>
+            <button class="system-tab-button" data-system-tab="user-interface">User Interface</button>
+            <button class="system-tab-button active" data-system-tab="users">Users</button>
+            <button class="system-tab-button" data-system-tab="integration">Integration</button>
+          </div>
+        </section>
+      </aside>
+
+        <main class="main">
+          <div class="top-bar">
+            <button type="button" class="mobile-sidebar-toggle panel" id="mobileSidebarToggle" aria-expanded="false" aria-controls="appSidebar">
+              <span class="user-login-eyebrow">Cell Menu</span>
+              <strong>Sidebar Functions</strong>
+            </button>
+            <div class="tab-bar panel">
+              <button class="tab-button active" data-tab="overview">Overview</button>
+              <button class="tab-button" data-tab="recipe">Recipe Editor</button>
+              <button class="tab-button" data-tab="system">System Configuration</button>
+            </div>
+            <button type="button" class="user-login-button panel" id="userLoginButton">
+              <span class="user-login-eyebrow">User Login</span>
+              <strong id="userLoginLabel">Guest</strong>
+            </button>
+          </div>
+
+        <section class="tab-panel active" data-panel="overview">
+          <section class="hero panel">
+            <div>
+              <p class="eyebrow">Overview</p>
+              <h2>Production overview</h2>
+            </div>
+            <div class="recipe-pill" id="activeRecipeBanner">Unsaved recipe</div>
+            <div class="stats" id="summaryStats"></div>
+          </section>
+
+          <section class="workspace overview-workspace">
+            <div class="panel scene-panel">
+              <div class="panel-header">
+                <div>
+                  <p class="eyebrow">3D View</p>
+                  <h2>Pallet and robot frame</h2>
+                </div>
+                <div class="scene-controls">
+                  <label>
+                    <span>Target</span>
+                    <input id="targetIndex" type="range" min="1" max="1" value="1" />
+                  </label>
+                </div>
+              </div>
+              <canvas id="sceneCanvas"></canvas>
+            </div>
+
+            <div class="panel scene-panel">
+              <div class="panel-header">
+                <div>
+                  <p class="eyebrow">Cell Layout</p>
+                  <h2>Runtime robot, pick and pallet layout</h2>
+                </div>
+              </div>
+              <canvas id="overviewCellLayoutCanvas"></canvas>
+            </div>
+          </section>
+
+          <section class="workspace overview-targets-workspace">
+            <div class="panel table-panel">
+              <div class="panel-header">
+                <div>
+                  <p class="eyebrow">Targets</p>
+                  <h2>Robot pick and place cycles</h2>
+                </div>
+              </div>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>#</th>
+                      <th>Cycle</th>
+                      <th>Qty</th>
+                      <th>Layer</th>
+                      <th>Pattern</th>
+                      <th>Robot</th>
+                      <th>Pick</th>
+                      <th>Pallet</th>
+                      <th>X</th>
+                      <th>Y</th>
+                      <th>Z</th>
+                      <th>T</th>
+                      <th>JT7</th>
+                    </tr>
+                  </thead>
+                  <tbody id="targetsTable"></tbody>
+                </table>
+              </div>
+            </div>
+          </section>
+        </section>
+
+          <section class="tab-panel" data-panel="recipe">
+          <section class="hero panel recipe-hero">
+            <div>
+              <p class="eyebrow">Recipe Editor</p>
+              <h2>Palletizing recipe setup and pattern selection</h2>
+            </div>
+          </section>
+
+          <section class="panel">
+            <div class="recipe-toolbar">
+              <label>
+                <span>Pattern engine</span>
+                <select id="patternEngineSelect"></select>
+              </label>
+              <label>
+                <span>Recipe editor</span>
+                <select id="recipeSelect"></select>
+              </label>
+                            <label>
+                <span>Recipe name</span>
+                <input id="recipeName" type="text" placeholder="e.g. 400x250x220 - clamp width" />
+              </label>
+              <div class="recipe-actions">
+                <button id="saveRecipeBtn" type="button">Save Recipe</button>
+                <button id="newRecipeBtn" type="button">New Recipe</button>
+                <button id="deleteRecipeBtn" type="button" class="button-danger">Delete Recipe</button>
+              </div>
+            </div>
+          </section>
+
+          <section class="workspace debug-workspace">
+            <div class="panel scene-panel">
+              <div class="panel-header">
+                <div>
+                  <p class="eyebrow">Recipe Preview</p>
+                  <h2>3D recipe layout</h2>
+                </div>
+              </div>
+              <canvas id="recipeSceneCanvas"></canvas>
+            </div>
+
+            <div class="panel recipe-metadata-panel" id="recipeMetadataPanel">
+              <div class="panel-header">
+                <div>
+                  <p class="eyebrow">Pallet Metadata</p>
+                  <h2>Barcode payload and label data</h2>
+                </div>
+                <div class="scene-controls">
+                  <label>
+                    <span>Recipe cycle</span>
+                    <input id="recipeCycleIndex" type="range" min="1" max="1" value="1" />
+                  </label>
+                </div>
+              </div>
+              <p class="help-text" id="recipeMetadataEngineInfo"></p>
+              <div class="form-stack" id="recipePalletMetadataFields"></div>
+            </div>
+          </section>
+
+          <section class="workspace gripper-workspace" id="recipeDebugWorkspace">
+            <div class="panel scene-panel" id="recipeDebugScenePanel">
+              <div class="panel-header">
+                <div>
+                  <p class="eyebrow">Tool View</p>
+                  <h2>Gripper axis, geometry and tool origin</h2>
+                </div>
+              </div>
+              <canvas id="gripperCanvas"></canvas>
+            </div>
+            <div class="panel table-panel">
+              <div class="panel-header">
+                <div>
+                  <p class="eyebrow">Tool Data</p>
+                  <h2>Recipe gripper envelope</h2>
+                </div>
+              </div>
+              <div class="gripper-info" id="gripperInfo"></div>
+            </div>
+          </section>
+
+          <section class="panel custom-editor-panel hidden" id="customPatternPanel">
+            <div class="panel-header">
+                <div>
+                  <p class="eyebrow">Custom Pattern</p>
+                  <h2>Custom Layer Editor</h2>
+                </div>
+                <div class="custom-editor-toolbar">
+                  <button type="button" class="custom-tool-button active" data-custom-tool="select">
+                    <span class="tool-icon" aria-hidden="true">
+                      <svg viewBox="0 0 20 20"><path d="M4 3l10 7-5 1 2 5-2 1-2-5-3 3V3z"></path></svg>
+                    </span>
+                    <span class="tool-label">Select</span>
+                  </button>
+                  <div class="custom-tool-stack">
+                    <button type="button" class="custom-tool-button" data-custom-tool="place-length">
+                      <span class="tool-icon" aria-hidden="true">
+                        <svg viewBox="0 0 20 20"><rect x="2" y="5" width="16" height="10" rx="2"></rect></svg>
+                      </span>
+                      <span class="tool-label">Place lengthwise</span>
+                    </button>
+                    <button type="button" class="custom-tool-button" data-custom-tool="place-width">
+                      <span class="tool-icon" aria-hidden="true">
+                        <svg viewBox="0 0 20 20"><rect x="5" y="2" width="10" height="16" rx="2"></rect></svg>
+                      </span>
+                      <span class="tool-label">Place widthwise</span>
+                    </button>
+                  </div>
+                  <button type="button" class="custom-tool-button" data-custom-tool="erase">
+                    <span class="tool-icon" aria-hidden="true">
+                      <svg viewBox="0 0 20 20"><path d="M8 3l8 8-5 5H3l-1-1 6-12z"></path></svg>
+                    </span>
+                    <span class="tool-label">Erase</span>
+                  </button>
+                  <!--
+                  Future tool: keep Paint group available in code for manual group editing if needed again.
+                  <button type="button" class="custom-tool-button" data-custom-tool="paint-row">
+                    <span class="tool-icon" aria-hidden="true">
+                      <svg viewBox="0 0 20 20"><path d="M13 3l4 4-7.5 7.5-4.5 1 1-4.5L13 3z"></path><path d="M4 16h6"></path></svg>
+                    </span>
+                    <span class="tool-label">Paint group</span>
+                  </button>
+                  -->
+                  <button type="button" class="custom-tool-button" data-custom-tool="offset-group" id="offsetGroupToolBtn">
+                    <span class="tool-icon" aria-hidden="true">
+                      <svg viewBox="0 0 20 20"><path d="M10 2v16M2 10h16"></path><path d="M10 2l-2 2M10 2l2 2M18 10l-2-2M18 10l-2 2M10 18l-2-2M10 18l2-2M2 10l2-2M2 10l2 2"></path></svg>
+                    </span>
+                    <span class="tool-label">Multiple Group<br />Offset</span>
+                  </button>
+                  <div class="custom-row-select custom-alternating-box" id="manualAlternatingBox">
+                    <label class="custom-toggle-inline" for="customAlternateLayers">
+                      <span>Alternating Layers</span>
+                      <input id="customAlternateLayers" type="checkbox" checked />
+                    </label>
+                    <label class="custom-toggle-inline" for="customOddLayer">
+                      <span>Custom odd layer</span>
+                      <input id="customOddLayer" type="checkbox" />
+                    </label>
+                    <label class="custom-layer-select hidden" id="manualLayerSelectWrapper">
+                      <span>Editing</span>
+                      <select id="manualLayerSelect">
+                        <option value="A">Layer A</option>
+                        <option value="B">Layer B</option>
+                      </select>
+                    </label>
+                  </div>
+                  <label class="custom-row-select">
+                    <span>Pick overlay</span>
+                    <input id="customPickOverlayToggle" type="checkbox" checked />
+                  </label>
+                  <div class="custom-offset-control" id="customOffsetControl">
+                    <span class="custom-offset-label">Multiple Group Offset</span>
+                    <div class="custom-row-nudge" aria-label="Move selected group">
+                      <button type="button" class="custom-tool-button ghost custom-row-nudge-up" id="manualRowUpBtn" aria-label="Move up">&uarr;</button>
+                      <button type="button" class="custom-tool-button ghost custom-row-nudge-left" id="manualRowLeftBtn" aria-label="Move left">&larr;</button>
+                      <span class="custom-row-nudge-center">XY</span>
+                      <button type="button" class="custom-tool-button ghost custom-row-nudge-right" id="manualRowRightBtn" aria-label="Move right">&rarr;</button>
+                      <button type="button" class="custom-tool-button ghost custom-row-nudge-down" id="manualRowDownBtn" aria-label="Move down">&darr;</button>
+                    </div>
+                  </div>
+                  <button type="button" class="custom-tool-button ghost" id="autoDetectRowsBtn">
+                    <span class="tool-icon" aria-hidden="true">
+                      <svg viewBox="0 0 20 20"><path d="M4 4h5v5H4zM11 4h5v5h-5zM4 11h5v5H4zM11 11h5v5h-5z"></path></svg>
+                    </span>
+                    <span class="tool-label">Auto groups</span>
+                  </button>
+                  <button type="button" class="custom-tool-button ghost" id="clearCustomPatternBtn">
+                    <span class="tool-icon" aria-hidden="true">
+                      <svg viewBox="0 0 20 20"><path d="M5 5l10 10M15 5L5 15"></path></svg>
+                    </span>
+                    <span class="tool-label">Clear all</span>
+                  </button>
+                </div>
+              </div>
+            <div class="custom-canvas-wrap">
+              <canvas id="customPatternCanvas"></canvas>
+              <div class="custom-canvas-legend">
+                <div class="custom-status-chip">
+                  <span>Selected group</span>
+                  <strong id="manualGroupOutput">-</strong>
+                </div>
+                <div class="custom-status-chip">
+                  <span>Pick qty</span>
+                  <strong id="manualPickQtyOutput">Auto</strong>
+                </div>
+              </div>
+            </div>
+            <p class="help-text" id="customPatternHint">
+              Click inside the pallet to place cartons for the first layer. The current engine will repeat this layer recipe through the stack.
+            </p>
+          </section>
+
+            <section class="patterns" id="patternCards"></section>
+          </section>
+
+          <section class="tab-panel" data-panel="system">
+            <section class="hero panel recipe-hero">
+              <div>
+                <p class="eyebrow">System Configuration</p>
+                <h2>User control, robot target and communication settings</h2>
+              </div>
+            </section>
+
+            <section class="panel system-nav">
+              <div class="system-content">
+                <section class="system-tab-panel" data-system-panel="users">
+                  <section class="workspace system-workspace">
+                    <div class="panel">
+                      <div class="panel-header">
+                        <div>
+                          <p class="eyebrow">User Control</p>
+                          <h2>Users</h2>
+                        </div>
+                      </div>
+
+                      <div class="form-stack">
+                        <div class="group-card">
+                          <div class="panel-header slim">
+                            <div>
+                              <div class="group-title">Users</div>
+                            </div>
+                            <button type="button" class="icon-action-button" id="userOpenCreateBtn" aria-label="Create user">+</button>
+                          </div>
+                          <div class="table-wrap system-users-table-wrap">
+                            <table class="system-users-table">
+                              <thead>
+                                <tr>
+                                  <th>Username</th>
+                                  <th>Role</th>
+                                  <th>Tenant</th>
+                                  <th>Created By</th>
+                                  <th>Status</th>
+                                  <th></th>
+                                </tr>
+                              </thead>
+                              <tbody id="usersDirectory"></tbody>
+                            </table>
+                          </div>
+                        </div>
+
+                        <input id="systemUserName" type="hidden" value="Condor Engineer" />
+                        <input id="systemUserRole" type="hidden" value="engineer" />
+                        <input id="sessionUserName" type="hidden" value="Guest" />
+                        <input id="sessionUserRole" type="hidden" value="guest" />
+                        <input id="sessionLoginPassword" type="hidden" value="" />
+                        <input id="sessionLoggedIn" type="checkbox" hidden />
+                      </div>
+                    </div>
+                  </section>
+                </section>
+
+                <section class="system-tab-panel" data-system-panel="general">
+                  <section class="workspace system-workspace">
+                    <div class="panel">
+                      <div class="panel-header">
+                        <div>
+                          <p class="eyebrow">General</p>
+                          <h2>Cell naming, runtime mode and output configuration</h2>
+                        </div>
+                      </div>
+
+                      <div class="form-stack">
+                        <div class="group-card">
+                          <div class="group-title">Runtime controls</div>
+                          <div class="form-grid">
+                            <label>
+                              <span>Application mode</span>
+                              <select id="systemAppMode" data-lockable="true">
+                                <option value="engineering" selected>Engineering</option>
+                                <option value="runtime">Runtime</option>
+                                <option value="simulation">Simulation</option>
+                              </select>
+                            </label>
+                            <label class="toggle">
+                              <span>Allow robot write</span>
+                              <input id="systemAllowRobotWrite" data-lockable="true" type="checkbox" />
+                            </label>
+                            <label class="toggle hidden" id="systemDebugModeRow">
+                              <span>Debug</span>
+                              <input id="systemDebugMode" data-lockable="true" type="checkbox" />
+                            </label>
+                            <label>
+                              <span>Auto logout (minutes)</span>
+                              <input id="systemAutoLogoutMinutes" data-lockable="true" type="number" min="1" step="1" value="15" />
+                            </label>
+                            <label>
+                              <span>Pallet metadata engine</span>
+                              <select id="systemLabelEngine" data-lockable="true"></select>
+                            </label>
+                            <label>
+                              <span>Cell name</span>
+                              <input id="systemCellName" data-lockable="true" type="text" value="Palletizing Cell 01" />
+                            </label>
+                            <label>
+                              <span>Outbound format</span>
+                              <select id="systemOutboundFormat" data-lockable="true">
+                                <option value="json" selected>JSON</option>
+                                <option value="csv">CSV</option>
+                                <option value="robot-native">Robot native</option>
+                              </select>
+                            </label>
+                            <label>
+                              <span>Available pallet frames</span>
+                              <input id="systemPalletFrame" data-lockable="true" type="text" value="PALLET_A,PALLET_B" />
+                            </label>
+                            <label>
+                              <span>Available pick sources</span>
+                              <input id="systemPickFrame" data-lockable="true" type="text" value="PICK_1,PICK_2,PICK_3" />
+                            </label>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </section>
+                </section>
+
+                <section class="system-tab-panel" data-system-panel="robot-cell">
+                  <section class="workspace system-workspace">
+                    <div class="panel">
+                      <div class="panel-header">
+                        <div>
+                          <p class="eyebrow">Robot Target</p>
+                          <h2>Controller and communication endpoint</h2>
+                        </div>
+                        <div class="login-actions">
+                          <button type="button" id="systemRobotCellSaveBtn">Save</button>
+                        </div>
+                      </div>
+
+                      <div class="form-stack">
+                        <div class="group-card">
+                          <div class="group-title">Robot Configuration</div>
+                          <p class="help-text">One row per robot resource. Edit each controller in the modal.</p>
+                          <div class="system-users-table-wrap">
+                            <table class="system-users-table">
+                              <thead>
+                                <tr>
+                                  <th>Robot</th>
+                                  <th>Vendor</th>
+                                  <th>Target</th>
+                                  <th>Endpoint</th>
+                                  <th>Post processor</th>
+                                  <th></th>
+                                </tr>
+                              </thead>
+                              <tbody id="systemRobotControllersDirectory"></tbody>
+                            </table>
+                          </div>
+                        </div>
+
+                        <div class="group-card">
+                          <div class="group-title">PLC Target</div>
+                          <div class="form-grid">
+                            <label>
+                              <span>PLC vendor</span>
+                              <select id="systemPlcVendor" data-lockable="true">
+                                <option value="siemens" selected>Siemens</option>
+                                <option value="omron">Omron</option>
+                                <option value="beckhoff">Beckhoff</option>
+                                <option value="allen-bradley">Allen-Bradley</option>
+                                <option value="schneider">Schneider</option>
+                                <option value="generic">Generic</option>
+                              </select>
+                            </label>
+                            <label>
+                              <span>PLC target</span>
+                              <input id="systemPlcTarget" data-lockable="true" type="text" value="PICK_PLC_A" />
+                            </label>
+                            <label>
+                              <span>PLC protocol</span>
+                              <select id="systemPlcProtocol" data-lockable="true">
+                                <option value="opcua" selected>OPC UA</option>
+                                <option value="s7">S7</option>
+                                <option value="modbus-tcp">Modbus TCP</option>
+                                <option value="ethernet-ip">EtherNet/IP</option>
+                                <option value="mc">MC Protocol</option>
+                                <option value="http">HTTP</option>
+                              </select>
+                            </label>
+                            <label>
+                              <span>Host / IP</span>
+                              <input id="systemPlcHost" data-lockable="true" type="text" value="127.0.0.1" />
+                            </label>
+                            <label>
+                              <span>Port</span>
+                              <input id="systemPlcPort" data-lockable="true" type="number" min="1" step="1" value="4840" />
+                            </label>
+                            <label>
+                              <span>PLC post processor</span>
+                              <select id="systemPlcPostProcessor" data-lockable="true">
+                                <option value="auto" selected>Auto by vendor</option>
+                                <option value="siemens-scl">Siemens SCL</option>
+                                <option value="opcua-node-map">OPC UA Node Map</option>
+                                <option value="modbus-register-map">Modbus Register Map</option>
+                                <option value="ethernetip-tag-map">EtherNet/IP Tag Map</option>
+                                <option value="json-generic">Generic JSON</option>
+                              </select>
+                            </label>
+                          </div>
+                        </div>
+
+                        <div class="group-card">
+                          <div class="group-title">Cell Resources</div>
+                          <div class="form-grid">
+                            <label class="full-row">
+                              <span>Robots (name,x,y per line)</span>
+                              <textarea id="systemRobotResources" data-lockable="true" rows="3">ROBOT_1,0,0</textarea>
+                            </label>
+                            <label class="full-row">
+                              <span>Pick sources (name,x,y per line)</span>
+                              <textarea id="systemPickResources" data-lockable="true" rows="4">PICK_1,-1800,1200
+PICK_2,-1800,0
+PICK_3,-1800,-1200</textarea>
+                            </label>
+                            <label class="full-row">
+                              <span>Pallet frames (name,x,y per line)</span>
+                              <textarea id="systemPalletResources" data-lockable="true" rows="3">PALLET_A,1800,900
+PALLET_B,1800,-900</textarea>
+                            </label>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div class="panel scene-panel">
+                      <div class="panel-header">
+                        <div>
+                          <p class="eyebrow">Cell Layout</p>
+                          <h2>Robot, pick and pallet positions</h2>
+                        </div>
+                      </div>
+                      <canvas id="systemCellLayoutCanvas"></canvas>
+                    </div>
+                  </section>
+                </section>
+
+                <section class="system-tab-panel" data-system-panel="gripper-configurator">
+                  <section class="workspace gripper-editor-workspace gripper-editor-workspace-compact">
+                    <div class="panel scene-panel gripper-preview-panel">
+                      <div class="panel-header">
+                        <div>
+                          <p class="eyebrow">Tool Preview</p>
+                          <h2>3D gripper preview</h2>
+                        </div>
+                      </div>
+                      <div class="gripper-preview-shell">
+                        <div class="gripper-preview-sidebar">
+                          <div class="group-card gripper-tree-card">
+                            <div class="group-title">Objects</div>
+                            <div class="gripper-object-tree" id="gripperObjectTree"></div>
+                          </div>
+                          <div class="group-card gripper-groups-card">
+                            <div class="group-title">Moving groups</div>
+                            <div class="gripper-moving-groups" id="gripperMovingGroups"></div>
+                          </div>
+                        </div>
+                        <div class="gripper-preview-canvas-wrap">
+                          <canvas id="gripperEditorCanvas"></canvas>
+                        </div>
+                      </div>
+                      <div class="gripper-tree-context-menu hidden" id="gripperTreeContextMenu">
+                        <button type="button" data-gripper-context-action="frame">Set Frame</button>
+                        <button type="button" data-gripper-context-action="tcp">Set TCP</button>
+                        <button type="button" data-gripper-context-action="fork">Toggle Fork</button>
+                        <button type="button" data-gripper-context-action="support">Toggle Support</button>
+                        <button type="button" data-gripper-context-action="moving">Assign To Moving Group</button>
+                        <button type="button" data-gripper-context-action="clear">Clear Mapping</button>
+                      </div>
+                    </div>
+
+                    <div class="panel table-panel gripper-config-panel">
+                      <div class="panel-header">
+                        <div>
+                          <p class="eyebrow">Configurator</p>
+                          <h2>Compact mapping and motion setup</h2>
+                        </div>
+                      </div>
+                      <input id="importGripperInput" type="file" accept="application/json,.json,.glb,model/gltf-binary" multiple hidden />
+                      <div class="form-stack">
+                        <div class="group-card">
+                          <div class="group-title">Installed grippers</div>
+                          <div class="form-grid">
+                            <label class="full-row">
+                              <span>Installed gripper list</span>
+                              <select id="systemInstalledGripperSelect" size="6" data-lockable="true"></select>
+                            </label>
+                            <div class="inline-actions compact-actions">
+                              <button type="button" id="addInstalledGripperBtn">Add Gripper</button>
+                              <button type="button" id="removeInstalledGripperBtn">Remove Gripper</button>
+                            </div>
+                            <label class="full-row">
+                              <span>Installed gripper name</span>
+                              <input id="systemInstalledGripperName" data-lockable="true" type="text" value="" />
+                            </label>
+                          </div>
+                        </div>
+
+                        <div class="group-card">
+                          <div class="group-title">Core setup</div>
+                          <div class="form-grid">
+                            <label>
+                              <span>Gripper family</span>
+                              <select id="gripperTypeSelect" data-lockable="true"></select>
+                            </label>
+                            <label>
+                              <span>Model asset</span>
+                              <select id="gripperAssetSelect" data-lockable="true"></select>
+                            </label>
+                            <label class="full-row">
+                              <span>Physics engine</span>
+                              <select id="gripperPhysicsEngineSelect" data-lockable="true"></select>
+                            </label>
+                            <div class="inline-actions compact-actions">
+                              <button type="button" id="importGripperBtn">Import GLB / Asset</button>
+                            </div>
+                            <label>
+                              <span>Tool width (mm)</span>
+                              <input id="toolWidth" data-lockable="true" type="number" min="50" step="1" value="600" />
+                            </label>
+                            <label>
+                              <span>Tool depth (mm)</span>
+                              <input id="toolDepth" data-lockable="true" type="number" min="50" step="1" value="260" />
+                            </label>
+                            <label>
+                              <span>Frame height (mm)</span>
+                              <input id="toolFrameHeight" data-lockable="true" type="number" min="20" step="1" value="160" />
+                            </label>
+                            <label>
+                              <span>TCP to contact Z (mm)</span>
+                              <input id="toolContactZ" data-lockable="true" type="number" step="1" value="120" />
+                            </label>
+                          </div>
+                        </div>
+
+                        <div id="gripperTypePanels"></div>
+
+                        <div class="group-card">
+                          <div class="group-title">Physics sandbox</div>
+                          <div class="form-grid">
+                            <label>
+                              <span>Payload recipe</span>
+                              <select id="gripperSandboxRecipeSelect" data-lockable="true"></select>
+                            </label>
+                            <label>
+                              <span>Payload product</span>
+                              <select id="gripperSandboxProductType" data-lockable="true"></select>
+                            </label>
+                            <label>
+                              <span>Payload mode</span>
+                              <select id="gripperSandboxPayloadMode" data-lockable="true">
+                                <option value="single" selected>Single payload</option>
+                              </select>
+                            </label>
+                          </div>
+                          <div class="inline-actions compact-actions">
+                            <button type="button" id="gripperSandboxLoadBtn">Load Payload</button>
+                            <button type="button" id="gripperSandboxWithdrawBtn">Withdraw Support</button>
+                            <button type="button" id="gripperSandboxResetBtn">Reset Sandbox</button>
+                          </div>
+                          <div class="gripper-info" id="gripperSandboxInfo"></div>
+                        </div>
+
+                        <div class="gripper-info" id="gripperEditorInfo"></div>
+                        <div class="form-note" id="gripperImportStatus"></div>
+                      </div>
+                    </div>
+                  </section>
+                </section>
+
+                <section class="system-tab-panel" data-system-panel="edge-connectivity">
+                  <section class="workspace system-workspace">
+                    <div class="panel">
+                      <div class="panel-header">
+                        <div>
+                          <p class="eyebrow">Edge Connections</p>
+                          <h2>Gateway, node identity and external sync</h2>
+                        </div>
+                      </div>
+
+                      <div class="form-stack">
+                        <div class="group-card">
+                          <div class="group-title">Edge services</div>
+                          <div class="form-grid">
+                            <label>
+                              <span>Edge node name</span>
+                              <input id="systemEdgeNodeName" data-lockable="true" type="text" value="CONDOR-EDGE-01" />
+                            </label>
+                            <label>
+                              <span>Gateway mode</span>
+                              <select id="systemGatewayMode" data-lockable="true">
+                                <option value="offline" selected>Offline</option>
+                                <option value="connected">Connected</option>
+                                <option value="bridge">Bridge</option>
+                              </select>
+                            </label>
+                            <label>
+                              <span>Broker / endpoint</span>
+                              <input id="systemEdgeBroker" data-lockable="true" type="text" value="mqtt://127.0.0.1:1883" />
+                            </label>
+                            <label>
+                              <span>Sync interval (s)</span>
+                              <input id="systemEdgeSyncSeconds" data-lockable="true" type="number" min="1" step="1" value="10" />
+                            </label>
+                            <label class="toggle">
+                              <span>Allow remote backups</span>
+                              <input id="systemAllowRemoteBackup" data-lockable="true" type="checkbox" />
+                            </label>
+                          </div>
+                        </div>
+
+                        <div class="group-card">
+                          <div class="panel-header compact-header">
+                            <div class="group-title">Endpoints</div>
+                            <button type="button" class="row-icon-button" id="edgeOpenCreateBtn" aria-label="Add edge connection">+</button>
+                          </div>
+                          <div class="system-users-table-wrap">
+                            <table class="system-users-table">
+                              <thead>
+                                <tr>
+                                  <th>Name</th>
+                                  <th>Type</th>
+                                  <th>Endpoint</th>
+                                  <th>Target</th>
+                                  <th>Status</th>
+                                  <th></th>
+                                </tr>
+                              </thead>
+                              <tbody id="edgeConnectionsDirectory"></tbody>
+                            </table>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </section>
+                </section>
+
+                <section class="system-tab-panel" data-system-panel="user-interface">
+                  <section class="workspace system-workspace">
+                    <div class="panel">
+                      <div class="panel-header">
+                        <div>
+                          <p class="eyebrow">User Interface</p>
+                          <h2>Runtime presentation and operator defaults</h2>
+                        </div>
+                      </div>
+                      <div class="form-stack">
+                        <div class="group-card">
+                          <div class="group-title">UI defaults</div>
+                          <div class="form-grid">
+                            <label>
+                              <span>Default landing tab</span>
+                              <select id="systemDefaultTab" data-lockable="true">
+                                <option value="overview" selected>Overview</option>
+                                <option value="recipe">Recipe Editor</option>
+                                <option value="system">System Configuration</option>
+                              </select>
+                            </label>
+                            <label>
+                              <span>Interface density</span>
+                              <select id="systemUiDensity" data-lockable="true">
+                                <option value="compact" selected>Compact</option>
+                                <option value="comfortable">Comfortable</option>
+                              </select>
+                            </label>
+                            <label>
+                              <span>Theme</span>
+                              <select id="systemUiTheme" data-lockable="true">
+                                <option value="industrial-dark" selected>Industrial Dark</option>
+                                <option value="condor-light">Condor Light</option>
+                              </select>
+                            </label>
+                            <label>
+                              <span>Language</span>
+                              <select id="systemUiLanguage" data-lockable="true">
+                                <option value="en" selected>English</option>
+                                <option value="el">Greek</option>
+                              </select>
+                            </label>
+                            <label class="toggle">
+                              <span>Show 3D overlays</span>
+                              <input id="systemShow3dOverlays" data-lockable="true" type="checkbox" checked />
+                            </label>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </section>
+                </section>
+
+                <section class="system-tab-panel" data-system-panel="integration">
+                  <section class="workspace system-workspace">
+                    <div class="panel">
+                      <div class="panel-header">
+                        <div>
+                          <p class="eyebrow">Integration</p>
+              <h2>Integration</h2>
+                        </div>
+                        <div class="login-actions">
+                          <button type="button" id="exportConfigBtn">Export Configuration</button>
+                          <button type="button" id="importConfigBtn">Import Configuration</button>
+                        </div>
+                      </div>
+                      <input id="importConfigInput" type="file" accept="application/json" hidden />
+                      <div class="gripper-info" id="systemConfigInfo"></div>
+                    </div>
+                    <div class="panel">
+                      <div class="panel-header">
+                        <div>
+                          <p class="eyebrow">Backup Log</p>
+                          <h2>Import and export history</h2>
+                        </div>
+                      </div>
+                      <div class="table-wrap">
+                        <table>
+                          <thead>
+                            <tr>
+                              <th>When</th>
+                              <th>Action</th>
+                              <th>Details</th>
+                            </tr>
+                          </thead>
+                          <tbody id="systemBackupLog"></tbody>
+                        </table>
+                      </div>
+                    </div>
+                  </section>
+                </section>
+              </div>
+            </section>
+          </section>
+        </main>
+      </div>
+
+      <div class="login-modal hidden" id="loginModal">
+        <div class="login-backdrop" id="loginBackdrop"></div>
+        <div class="login-dialog panel">
+          <div class="panel-header">
+            <div>
+              <p class="eyebrow">User Login</p>
+              <h2>Session access</h2>
+            </div>
+            <button type="button" class="custom-tool-button ghost" id="loginCloseBtn">Close</button>
+          </div>
+          <div class="form-stack">
+            <div class="group-card">
+              <div class="group-title">User session</div>
+              <div class="form-grid">
+                <label>
+                  <span>Username</span>
+                  <input id="loginUsername" type="text" autocomplete="username" />
+                </label>
+                <label>
+                  <span>Password</span>
+                  <input id="loginPassword" type="password" autocomplete="current-password" />
+                </label>
+              </div>
+              <p class="dialog-error hidden" id="loginError">Invalid username or password.</p>
+            </div>
+            <div class="login-actions">
+              <button type="button" id="loginSubmitBtn">Sign in</button>
+              <button type="button" class="button-danger" id="logoutBtn">Sign out</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="login-modal hidden" id="userEditorModal">
+        <div class="login-backdrop" id="userEditorBackdrop"></div>
+        <div class="login-dialog panel">
+          <div class="panel-header">
+            <div>
+              <p class="eyebrow">User</p>
+              <h2 id="userEditorTitle">Create user</h2>
+            </div>
+            <button type="button" class="custom-tool-button ghost" id="userEditorCloseBtn">Close</button>
+          </div>
+          <div class="form-stack">
+            <div class="group-card">
+              <div class="form-grid">
+                <label>
+                  <span>Full name</span>
+                  <input id="userCreateName" data-lockable="true" type="text" placeholder="e.g. Plant Engineer 01" />
+                </label>
+                <label>
+                  <span>Username</span>
+                  <input id="userCreateUsername" data-lockable="true" type="text" placeholder="e.g. engineer01" />
+                </label>
+                <label>
+                  <span>Role</span>
+                  <select id="userCreateRole" data-lockable="true"></select>
+                </label>
+                <label>
+                  <span>Tenant</span>
+                  <input id="userCreateTenant" data-lockable="true" type="text" placeholder="Optional for admin / engineer" />
+                </label>
+                <label>
+                  <span>Password</span>
+                  <input id="userCreatePassword" data-lockable="true" type="password" placeholder="Local demo password" />
+                </label>
+                <label>
+                  <span>Confirm password</span>
+                  <input id="userCreatePasswordConfirm" data-lockable="true" type="password" placeholder="Repeat password" />
+                </label>
+              </div>
+              <p class="dialog-error hidden" id="userEditorError">Please complete all required fields and verify the password.</p>
+            </div>
+            <div class="login-actions">
+              <button type="button" id="userCreateBtn">Save</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="login-modal hidden" id="edgeConnectionEditorModal">
+        <div class="login-backdrop" id="edgeConnectionEditorBackdrop"></div>
+        <div class="login-dialog panel">
+          <div class="panel-header">
+            <div>
+              <p class="eyebrow">Edge Connection</p>
+              <h2 id="edgeConnectionEditorTitle">Create endpoint</h2>
+            </div>
+            <button type="button" class="custom-tool-button ghost" id="edgeConnectionEditorCloseBtn">Close</button>
+          </div>
+          <div class="form-stack">
+            <div class="dialog-error hidden" id="edgeConnectionEditorError">Please fill all required fields.</div>
+            <div class="form-grid">
+              <label>
+                <span>Name</span>
+                <input id="edgeConnectionName" type="text" value="" />
+              </label>
+              <label>
+                <span>Connection type</span>
+                <select id="edgeConnectionType">
+                  <option value="mqtt" selected>MQTT</option>
+                  <option value="opcua">OPC UA</option>
+                  <option value="http">HTTP</option>
+                </select>
+              </label>
+              <label>
+                <span>Endpoint</span>
+                <input id="edgeConnectionEndpoint" type="text" value="" />
+              </label>
+              <label>
+                <span id="edgeConnectionTargetLabel">Target</span>
+                <input id="edgeConnectionTarget" type="text" value="" />
+              </label>
+              <label>
+                <span>Mode / method</span>
+                <input id="edgeConnectionMode" type="text" value="" />
+              </label>
+              <label class="toggle">
+                <span>Enabled</span>
+                <input id="edgeConnectionEnabled" type="checkbox" checked />
+              </label>
+            </div>
+            <div class="login-actions">
+              <button type="button" class="button-danger hidden" id="edgeConnectionDeleteBtn">Delete</button>
+              <button type="button" id="edgeConnectionSaveBtn">Save</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="login-modal hidden" id="robotControllerEditorModal">
+        <div class="login-backdrop" id="robotControllerEditorBackdrop"></div>
+        <div class="login-dialog panel">
+          <div class="panel-header">
+            <div>
+              <p class="eyebrow">Robot Controller</p>
+              <h2 id="robotControllerEditorTitle">Edit robot controller</h2>
+            </div>
+            <button type="button" class="custom-tool-button ghost" id="robotControllerEditorCloseBtn">Close</button>
+          </div>
+          <div class="form-stack">
+            <div class="dialog-error hidden" id="robotControllerEditorError">Please fill all required fields.</div>
+            <div class="form-grid">
+              <label>
+                <span>Robot</span>
+                <input id="robotControllerRobotName" type="text" value="" disabled />
+              </label>
+              <label>
+                <span>Vendor</span>
+                <select id="robotControllerVendor">
+                  <option value="abb">ABB</option>
+                  <option value="fanuc">FANUC</option>
+                  <option value="kawasaki">Kawasaki</option>
+                  <option value="kuka">KUKA</option>
+                  <option value="yaskawa">Yaskawa</option>
+                  <option value="universal">Universal Robots</option>
+                </select>
+              </label>
+              <label>
+                <span>Target</span>
+                <input id="robotControllerTarget" type="text" value="" />
+              </label>
+              <label>
+                <span>Host / IP</span>
+                <input id="robotControllerHost" type="text" value="" />
+              </label>
+              <label>
+                <span>Port</span>
+                <input id="robotControllerPort" type="number" min="1" step="1" value="" />
+              </label>
+              <label>
+                <span>Post processor</span>
+                <select id="robotControllerPostProcessor"></select>
+              </label>
+            </div>
+            <div class="login-actions">
+              <button type="button" id="robotControllerSaveBtn">Save</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="login-modal hidden" id="loadRecipeModal">
+        <div class="login-backdrop" id="loadRecipeBackdrop"></div>
+        <div class="login-dialog panel">
+          <div class="panel-header">
+              <div>
+                <p class="eyebrow">Runtime Confirmation</p>
+                <h2>Load Recipe</h2>
+              </div>
+              <button type="button" class="custom-tool-button ghost" id="loadRecipeCloseBtn">Close</button>
+            </div>
+              <div class="form-stack">
+                <div class="dialog-error hidden" id="loadRecipeError">You must be logged in as operator or higher and have a called recipe selected.</div>
+                <div class="load-recipe-status hidden" id="loadRecipeStatus">
+                <div class="load-recipe-status-icon" id="loadRecipeStatusIcon">...</div>
+                <div class="load-recipe-status-copy">
+                  <div class="load-recipe-status-title" id="loadRecipeStatusTitle">Ready</div>
+                    <div class="load-recipe-status-text" id="loadRecipeStatusText">Waiting to send recipe to robot.</div>
+                  </div>
+                </div>
+                <div class="load-recipe-status hidden" id="loadPlcStatus">
+                  <div class="load-recipe-status-icon" id="loadPlcStatusIcon">...</div>
+                  <div class="load-recipe-status-copy">
+                    <div class="load-recipe-status-title" id="loadPlcStatusTitle">Ready</div>
+                    <div class="load-recipe-status-text" id="loadPlcStatusText">Waiting for robot completion before PLC send.</div>
+                  </div>
+                </div>
+                <div class="load-recipe-layout">
+                  <div class="group-card">
+                <div class="group-title">Execution package</div>
+                <div class="gripper-info" id="loadRecipeSummary"></div>
+                <div class="group-title" style="margin-top: 8px;">OPC UA write map</div>
+                <pre class="load-recipe-payload-preview" id="loadPlcNodeMapPreview"></pre>
+              </div>
+              <div class="group-card">
+                <div class="group-title">Final pallet snapshot</div>
+                <div class="load-recipe-snapshot-wrap">
+                  <img id="loadRecipeSnapshot" alt="Final pallet snapshot" />
+                </div>
+                <div class="group-title" style="margin-top: 8px;">Runtime terminal</div>
+                <pre class="load-recipe-payload-preview" id="loadRecipeTerminalOutput"></pre>
+              </div>
+            </div>
+            <div class="login-actions">
+              <button type="button" class="button-danger" id="loadRecipeCancelBtn">Cancel</button>
+              <button type="button" id="loadRecipeConfirmBtn">Send Recipe</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+<script type="module" src="./app.js?v=20260322-175500"></script>
+    </body>
+</html>

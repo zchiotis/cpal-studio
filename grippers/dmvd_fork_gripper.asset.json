@@ -1,0 +1,62 @@
+{
+  "kind": "cpal-gripper-asset",
+  "version": 1,
+  "id": "dmvd-fork-gripper",
+  "label": "DMVD Fork Gripper",
+  "assetRevision": "20260410-1713",
+  "family": "forks-bottom",
+  "engine": "forks-bottom",
+  "description": "DMVD fork gripper assembly with explicit frame and TCP helper bodies.",
+  "modelFile": "dmvd_fork_gripper.glb",
+  "toolCenterPoint": [0, 0, 0],
+  "semantics": {
+    "frameNode": "frame",
+    "tcpNode": "Tool center point",
+    "contactMode": "fork-support",
+    "attachDirection": "+x",
+    "movingGroups": [
+      { "node": "fork carriage axle1", "groupId": "carriage-main", "role": "carriage-axis", "axis": "x" },
+      { "node": "fork carriage axle2", "groupId": "carriage-main", "role": "carriage-axis", "axis": "x" },
+      { "node": "fork carriage part1", "groupId": "carriage-main", "role": "carriage-assembly", "axis": "x" },
+      { "node": "fork carriage part2", "groupId": "carriage-main", "role": "carriage-assembly", "axis": "x" },
+      { "node": "fork carriage part3", "groupId": "carriage-main", "role": "carriage-assembly", "axis": "x" },
+      { "node": "fork carriage part4", "groupId": "carriage-main", "role": "carriage-assembly", "axis": "x" },
+      { "node": "fork carriage part5", "groupId": "carriage-main", "role": "carriage-assembly", "axis": "x" },
+      { "node": "fork carriage part6", "groupId": "carriage-main", "role": "carriage-assembly", "axis": "x" },
+      { "node": "fork carriage part7", "groupId": "carriage-main", "role": "carriage-assembly", "axis": "x" }
+    ],
+    "forkNodes": [
+      "fork1",
+      "fork2",
+      "fork3",
+      "fork4",
+      "fork5",
+      "fork6",
+      "fork7",
+      "fork8",
+      "fork9",
+      "fork10",
+      "fork 11"
+    ],
+    "supportNodes": [
+      "static load back rest"
+    ],
+    "transfer": {
+      "usableWidthMm": 600,
+      "usableDepthMm": 400,
+      "usableHeightMm": 400,
+      "payloadOffsetZMm": 0,
+      "pickIngressDirection": "+x",
+      "placeEgressDirection": "+x",
+      "supportReference": "forks",
+      "stopReference": "backrest",
+      "pickOrientationMode": "align-ingress",
+      "placeOrientationMode": "inherit-pick",
+      "placeMotionMode": "translate-place-withdraw"
+    }
+  },
+  "constraints": {
+    "supportsBottom": true,
+    "supportsVacuum": false
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "systemCellName": "CPAL Demo Cell",
+  "systemRobotHost": "127.0.0.1",
+  "systemRobotPort": 23,
+  "systemPlcHost": "127.0.0.1",
+  "systemPlcPort": 4840,
+  "systemAllowRobotWrite": false,
+  "systemAutoLogoutMinutes": 15,
+  "systemUiTheme": "light"
+}

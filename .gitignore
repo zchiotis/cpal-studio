@@ -1,0 +1,23 @@
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.venv/
+venv/
+
+# Runtime data can contain credentials, controller addresses and production recipes.
+settings.json
+recipes.json
+recipes/*.json
+grippers/families/*.family.json
+
+# Local engineering artifacts and backups.
+Robot
+*.bak*
+*.ipt
+*.log
+
+# Superseded browser implementations; active engines live in host_services/.
+engines/
+label-engines/
+postprocessors/

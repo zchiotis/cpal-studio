@@ -1,0 +1,42 @@
+{
+  "kind": "cpal-gripper-asset",
+  "version": 1,
+  "id": "dv-gr-24-1",
+  "label": "DV.GR.24-1",
+  "family": "condor-gripper",
+  "engine": "jaw-nail-bottom",
+  "description": "Condor installed gripper assembly imported from CAD.",
+  "modelFile": "DV.GR.24-1.glb",
+  "toolCenterPoint": [0, 0, 0],
+  "semantics": {
+    "frameNode": "Gear-moter.DMVD_3",
+    "contactMode": "bottom-support",
+    "suctionNodes": [
+      "ZPT80HBNJ50_B01_A18_4",
+      "ZPT63HBNJ25_B01_A18_5"
+    ],
+    "movingGroups": [
+      {
+        "node": "MGPM25TF_20Z_0_1_0__6",
+        "role": "left-actuator",
+        "axis": "x"
+      },
+      {
+        "node": "MGPM25TF_20Z_0_1_0_-1_7",
+        "role": "right-actuator",
+        "axis": "x"
+      },
+      {
+        "node": "MGPM32TF_200Z_0_1_0_DMVN_156",
+        "role": "lift-actuator",
+        "axis": "y"
+      }
+    ]
+  },
+  "constraints": {
+    "minGrip": 169,
+    "maxGrip": 434,
+    "supportsBottom": true,
+    "supportsVacuum": true
+  }
+}

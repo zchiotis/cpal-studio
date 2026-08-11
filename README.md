@@ -1,0 +1,45 @@
+# CPAL Studio
+
+CPAL Studio is a host-backed palletizing and robot-cell configuration environment. It includes recipe editing, pallet pattern generation, modular payload types, gripper configuration and analysis, Kawasaki Telnet package delivery, and Siemens OPC UA payload delivery.
+
+## Architecture
+
+- `app.js`, `index.html`, `styles.css`: browser UI and visualization layer.
+- `host-api.js`: the only browser-to-host API adapter.
+- `host_services/pattern_engines/`: modular pallet pattern engines.
+- `host_services/recipe_planning/`: host-side recipe and cycle planning.
+- `host_services/grippers/` and `host_services/gripper_analysis/`: modular gripper families, catalog, semantics, transfer physics and GLB analysis.
+- `grippers/*.asset.json`: one data-driven descriptor per GLB gripper asset.
+- `host_services/robot_postprocessors/`: robot-specific package generators.
+- `host_services/plc_postprocessors/`: PLC-specific package generators.
+- `host_services/label_engines/`: pallet metadata and label payload engines.
+- `product-types/`: modular browser renderers and product payload definitions.
+- `server.py`: HTTP/API transport plus Kawasaki Telnet and OPC UA communication.
+
+## Local Setup
+
+Requires Python 3.10 or newer.
+
+```powershell
+py -3 -m venv .venv
+.venv\Scripts\python -m pip install -r requirements.txt
+.venv\Scripts\python server.py
+```
+
+Open `http://127.0.0.1:8000`.
+
+The server binds to localhost by default. To expose it deliberately on a trusted network:
+
+```powershell
+$env:CPAL_HOST = "0.0.0.0"
+$env:CPAL_PORT = "8000"
+py -3 server.py
+```
+
+## Runtime Data
+
+`settings.json`, `recipes.json`, and `recipes/*.json` are intentionally ignored by Git because they can contain controller addresses, user data and production recipes. Copy `settings.example.json` to `settings.json` for a clean local baseline; the application also creates runtime data as needed.
+
+## Security Status
+
+The current UI login is an operator workflow gate, not a hardened server authentication system. Keep the host bound to localhost or behind an authenticated reverse proxy/VPN. Do not expose port 8000 directly to an untrusted network. Robot and PLC writes should remain disabled until endpoints and generated packages have been validated offline.

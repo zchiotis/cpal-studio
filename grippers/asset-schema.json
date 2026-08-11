@@ -1,0 +1,122 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://condor.local/schemas/gripper-asset-descriptor.schema.json",
+  "title": "CPAL Gripper Asset Descriptor",
+  "type": "object",
+  "required": [
+    "kind",
+    "version",
+    "id",
+    "label",
+    "family",
+    "modelFile"
+  ],
+  "properties": {
+    "kind": {
+      "const": "cpal-gripper-asset"
+    },
+    "version": {
+      "type": "integer",
+      "const": 1
+    },
+    "id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "label": {
+      "type": "string",
+      "minLength": 1
+    },
+    "family": {
+      "type": "string",
+      "minLength": 1
+    },
+    "engine": {
+      "type": "string"
+    },
+    "description": {
+      "type": "string"
+    },
+    "modelFile": {
+      "type": "string",
+      "minLength": 1
+    },
+    "toolCenterPoint": {
+      "type": "array",
+      "items": { "type": "number" },
+      "minItems": 3,
+      "maxItems": 3
+    },
+    "semantics": {
+      "type": "object",
+      "properties": {
+        "frameNode": { "type": "string" },
+        "contactMode": { "type": "string" },
+        "attachDirection": { "type": "string" },
+        "contactNodes": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "suctionNodes": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "forkNodes": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "supportNodes": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "movingGroups": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "node": { "type": "string" },
+              "groupId": { "type": "string" },
+              "role": { "type": "string" },
+              "axis": { "type": "string" }
+            },
+            "required": ["node"]
+          }
+        },
+        "transfer": {
+          "type": "object",
+          "properties": {
+            "usableWidthMm": { "type": "number" },
+            "usableDepthMm": { "type": "number" },
+            "usableHeightMm": { "type": "number" },
+            "payloadOffsetZMm": { "type": "number" },
+            "pickIngressDirection": { "type": "string" },
+            "placeEgressDirection": { "type": "string" },
+            "supportReference": { "type": "string" },
+            "stopReference": { "type": "string" },
+            "pickOrientationMode": { "type": "string" },
+            "placeOrientationMode": { "type": "string" },
+            "placeMotionMode": { "type": "string" }
+          }
+        }
+      }
+    },
+    "geometry": {
+      "type": "object",
+      "properties": {
+        "overallWidthMm": { "type": "number" },
+        "overallHeightMm": { "type": "number" },
+        "overallDepthMm": { "type": "number" },
+        "source": { "type": "string" }
+      }
+    },
+    "constraints": {
+      "type": "object",
+      "properties": {
+        "minGrip": { "type": "number" },
+        "maxGrip": { "type": "number" },
+        "supportsBottom": { "type": "boolean" },
+        "supportsVacuum": { "type": "boolean" }
+      }
+    }
+  }
+}
