@@ -211,4 +211,13 @@ def build_recipe_plan_host(payload):
                 "gripperTransfer": gripper_transfer,
             }
         )
-    return {"ok": True, "placements": placements, "cycleTargets": cycle_targets, "gripperTransfer": gripper_transfer}
+    return {
+        "ok": True,
+        "coordinateContract": {
+            "pickPoseSpace": "pick-frame-local",
+            "placePoseSpace": "pallet-frame-local",
+        },
+        "placements": placements,
+        "cycleTargets": cycle_targets,
+        "gripperTransfer": gripper_transfer,
+    }

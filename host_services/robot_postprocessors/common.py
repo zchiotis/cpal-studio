@@ -51,6 +51,13 @@ def format_pose(pose):
     return ",".join(format_number(pose.get(key)) for key in ("x", "y", "z", "rx", "ry", "rz", "grip"))
 
 
+def format_frame_pose(resource):
+    resource = resource or {}
+    values = [resource.get(key) for key in ("x", "y", "z", "rx", "ry", "rz")]
+    values.append(0)
+    return ",".join(format_number(value) for value in values)
+
+
 def get_resource_by_name(resources, name):
     if not isinstance(resources, list):
         return None

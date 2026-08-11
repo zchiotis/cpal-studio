@@ -1,5 +1,6 @@
 ﻿from .common import (
     build_layer_cycle_index,
+    format_frame_pose,
     format_number,
     format_pose,
     get_resource_by_name,
@@ -38,10 +39,10 @@ def build_package(context):
 
     frame_guard_lines = [
         f'IF NOT EXISTTRANS("{to_existtrans_name(pick_frame_symbol)}") THEN',
-        f'  POINT {pick_frame_symbol} = TRANS({format_number((pick_resource or {}).get("x"))},{format_number((pick_resource or {}).get("y"))},0,0,0,0,0)',
+        f"  POINT {pick_frame_symbol} = TRANS({format_frame_pose(pick_resource)})",
         "END",
         f'IF NOT EXISTTRANS("{to_existtrans_name(pallet_frame_symbol)}") THEN',
-        f'  POINT {pallet_frame_symbol} = TRANS({format_number((pallet_resource or {}).get("x"))},{format_number((pallet_resource or {}).get("y"))},0,0,0,0,0)',
+        f"  POINT {pallet_frame_symbol} = TRANS({format_frame_pose(pallet_resource)})",
         "END",
     ]
 
@@ -70,7 +71,7 @@ def build_package(context):
         f"; Load height: {format_number(load_height)} mm",
         "",
         "; --- FRAME GUARDS ---",
-        "; Ensure selected cell-resource frames exist before composing recipe points.",
+        "; Frame points are robot-base coordinates. Recipe poses remain frame-local offsets.",
         *frame_guard_lines,
         "",
         "; --- PICK POSITIONS ---",
@@ -87,6 +88,12 @@ def build_package(context):
         "fileExtension": ".pg",
         "fileName": f"cpal_{file_id}.pg",
         "programName": "cpal.recipe",
+        "coordinateContract": {
+            "frameSpace": "robot-base",
+            "pickPoseSpace": "pick-frame-local",
+            "placePoseSpace": "pallet-frame-local",
+            "composition": "target = frame + localPose",
+        },
         "content": "\n".join(lines),
         "transport": {
             "protocol": "telnet",

@@ -1505,7 +1505,7 @@ function parsePositionResources(value, fallback = []) {
 
   const parsed = lines
     .map((line, index) => {
-      const [name, x, y] = line.split(",").map((part) => part?.trim());
+      const [name, x, y, z, rx, ry, rz] = line.split(",").map((part) => part?.trim());
       if (!name) {
         return null;
       }
@@ -1514,6 +1514,10 @@ function parsePositionResources(value, fallback = []) {
         name,
         x: Number(x) || 0,
         y: Number(y) || 0,
+        z: Number(z) || 0,
+        rx: Number(rx) || 0,
+        ry: Number(ry) || 0,
+        rz: Number(rz) || 0,
       };
     })
     .filter(Boolean);
@@ -1881,11 +1885,11 @@ function getInputs() {
     systemPickFrame: elements.systemPickFrame?.value?.trim() || "PICK_FRAME",
     systemPalletFrames: palletResources.map((resource) => resource.name),
     systemPickSources: pickResources.map((resource) => resource.name),
-    systemRobotResourcesRaw: elements.systemRobotResources?.value?.trim() || "ROBOT_1,0,0",
+    systemRobotResourcesRaw: elements.systemRobotResources?.value?.trim() || "ROBOT_1,0,0,0,0,0,0",
     systemPickResourcesRaw:
-      elements.systemPickResources?.value?.trim() || "PICK_1,-1800,1200\nPICK_2,-1800,0\nPICK_3,-1800,-1200",
+      elements.systemPickResources?.value?.trim() || "PICK_1,-1800,1200,0,0,0,0\nPICK_2,-1800,0,0,0,0,0\nPICK_3,-1800,-1200,0,0,0,0",
     systemPalletResourcesRaw:
-      elements.systemPalletResources?.value?.trim() || "PALLET_A,1800,900\nPALLET_B,1800,-900",
+      elements.systemPalletResources?.value?.trim() || "PALLET_A,1800,900,0\nPALLET_B,1800,-900,0",
     systemRobotResources: robotResources,
     systemRobotControllers: robotControllers,
     systemPickSourceResources: pickResources,
@@ -3370,9 +3374,9 @@ function buildConfigFromRecipe(recipe) {
     systemPickFrame: settings.systemPickFrame || "PICK_1,PICK_2,PICK_3",
     systemPalletFrames: palletResources.map((resource) => resource.name),
     systemPickSources: pickResources.map((resource) => resource.name),
-    systemRobotResourcesRaw: settings.systemRobotResources || "ROBOT_1,0,0",
-    systemPickResourcesRaw: settings.systemPickResources || "PICK_1,-1800,1200\nPICK_2,-1800,0\nPICK_3,-1800,-1200",
-    systemPalletResourcesRaw: settings.systemPalletResources || "PALLET_A,1800,900\nPALLET_B,1800,-900",
+    systemRobotResourcesRaw: settings.systemRobotResources || "ROBOT_1,0,0,0,0,0,0",
+    systemPickResourcesRaw: settings.systemPickResources || "PICK_1,-1800,1200,0,0,0,0\nPICK_2,-1800,0,0,0,0,0\nPICK_3,-1800,-1200,0,0,0,0",
+    systemPalletResourcesRaw: settings.systemPalletResources || "PALLET_A,1800,900,0\nPALLET_B,1800,-900,0",
     systemRobotResources: robotResources,
     systemRobotControllers: normalizeRobotControllerConfigs(robotResources, settings.systemRobotControllers, robotControllerDefaults),
     systemPickSourceResources: pickResources,

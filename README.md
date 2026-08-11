@@ -40,6 +40,10 @@ py -3 server.py
 
 `settings.json`, `recipes.json`, and `recipes/*.json` are intentionally ignored by Git because they can contain controller addresses, user data and production recipes. Copy `settings.example.json` to `settings.json` for a clean local baseline; the application also creates runtime data as needed.
 
+## Coordinate Contract
+
+Cell resource frames use robot-base coordinates in `name,x,y,z,rx,ry,rz` format. Recipe `pickPose` and `placePose` values are always local offsets and never include the selected frame coordinates. Robot post-processors compose each target exactly once as `target = frame + localPose`, allowing one recipe to run unchanged against multiple pallet frames.
+
 ## Security Status
 
 The current UI login is an operator workflow gate, not a hardened server authentication system. Keep the host bound to localhost or behind an authenticated reverse proxy/VPN. Do not expose port 8000 directly to an untrusted network. Robot and PLC writes should remain disabled until endpoints and generated packages have been validated offline.
