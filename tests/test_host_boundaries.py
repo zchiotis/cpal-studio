@@ -4,6 +4,7 @@ import time
 import server
 from host_services.pattern_engines.registry import build_pattern_candidates_host
 from host_services.grippers.registry import get_gripper_catalog
+from host_services.grippers.transfer import evaluate_gripper_transfer
 from server import is_allowed_static_path
 
 
@@ -56,6 +57,24 @@ class GripperRegistryTests(unittest.TestCase):
         self.assertIn("condor-gripper", family_ids)
         self.assertIn("dmvd-fork-gripper", asset_ids)
         self.assertIn("dv-gr-24-1", asset_ids)
+
+    def test_transfer_exposes_host_physics_contract(self):
+        result = evaluate_gripper_transfer(
+            {
+                "config": {"boxLength": 400, "boxWidth": 250, "boxHeight": 220, "boxesPerPick": 2},
+                "asset": {
+                    "family": "forks-bottom",
+                    "semantics": {
+                        "contactMode": "fork-support",
+                        "forkNodes": ["fork1"],
+                        "transfer": {"usableWidthMm": 600, "usableDepthMm": 500, "usableHeightMm": 400},
+                    },
+                },
+            }
+        )
+        self.assertEqual(result["physics"]["model"], "rigid-payload-aabb-v1")
+        self.assertEqual(result["physics"]["retentionMode"], "bottom-support")
+        self.assertEqual(result["physics"]["payloadBoundary"]["widthMm"], 600)
 
 
 class RobotSessionTests(unittest.TestCase):

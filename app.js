@@ -31,6 +31,13 @@ import {
   hostStartRobotSend,
 } from "./host-api.js";
 import { getAllProductTypes, getProductTypeById } from "./product-types/registry.js";
+import {
+  buildPayloadLayout,
+  createPayloadBoundary,
+  evaluatePayloadBounds,
+  inferRetentionMode,
+  stepGravityBody,
+} from "./grippers/physics-sandbox.js";
 
 function getRuntimeState() {
   return globalThis.__CPAL_RUNTIME_STATE__ || null;
@@ -472,6 +479,7 @@ function getGripperSandboxPayloadDefinition(config) {
       length: Number(recipeSettings.boxLength) || recipeProductType.defaultLength,
       width: Number(recipeSettings.boxWidth) || recipeProductType.defaultWidth,
       height: Number(recipeSettings.boxHeight) || recipeProductType.defaultHeight,
+      boxesPerPick: Math.max(1, Math.floor(Number(recipeSettings.boxesPerPick) || 1)),
     };
   }
   const fallbackProductType = getProductType(elements.gripperSandboxProductType?.value || state.gripperSandbox.productTypeId || config.productTypeId || "carton");
@@ -483,6 +491,7 @@ function getGripperSandboxPayloadDefinition(config) {
     length: fallbackProductType.defaultLength,
     width: fallbackProductType.defaultWidth,
     height: fallbackProductType.defaultHeight,
+    boxesPerPick: Math.max(1, Math.floor(Number(config.boxesPerPick) || 1)),
   };
 }
 
@@ -532,9 +541,14 @@ function resetGripperSandboxState(options = {}) {
     loaded: false,
     supportWithdrawn: false,
     falling: false,
-    payloadCenterY: null,
-    velocityY: 0,
+    payloadCenterZ: null,
+    velocityZ: 0,
     lastTickMs: 0,
+    contactState: "empty",
+    boundaryFit: null,
+    boundaryKey: "",
+    boundarySummary: "-",
+    layoutSummary: "-",
     productTypeId: options.keepProductType ? state.gripperSandbox.productTypeId : nextProductTypeId,
   };
 }
@@ -549,9 +563,14 @@ function loadGripperSandboxPayload() {
     loaded: true,
     supportWithdrawn: false,
     falling: false,
-    payloadCenterY: null,
-    velocityY: 0,
+    payloadCenterZ: null,
+    velocityZ: 0,
     lastTickMs: performance.now(),
+    contactState: "supported",
+    boundaryFit: null,
+    boundaryKey: "",
+    boundarySummary: "-",
+    layoutSummary: "-",
   };
 }
 
@@ -565,9 +584,39 @@ function stepGripperSandboxAnimation() {
       render();
       return;
     }
-    render();
+    const payloadGroup = gripperEditorThreeState.root?.getObjectByName("gripperSandboxPayloadGroup");
+    if (!payloadGroup) {
+      render();
+    } else {
+      const now = performance.now();
+      const dt = Math.min(0.05, Math.max(0.001, (now - (state.gripperSandbox.lastTickMs || now)) / 1000));
+      state.gripperSandbox.lastTickMs = now;
+      const nextBody = stepGravityBody(
+        { centerZ: state.gripperSandbox.payloadCenterZ, velocityZ: state.gripperSandbox.velocityZ },
+        {
+          dtSeconds: dt,
+          floorZ: payloadGroup.userData.floorZ,
+          height: payloadGroup.userData.payloadHeight,
+        },
+      );
+      state.gripperSandbox.payloadCenterZ = nextBody.centerZ;
+      state.gripperSandbox.velocityZ = nextBody.velocityZ;
+      payloadGroup.position.y = nextBody.centerZ;
+      state.gripperSandbox.boundaryFit = evaluatePayloadBounds(
+        payloadGroup.userData.layout,
+        payloadGroup.userData.boundary,
+        nextBody.centerZ,
+      ).fits;
+      if (nextBody.resting) {
+        state.gripperSandbox.falling = false;
+        state.gripperSandbox.contactState = "floor";
+      }
+      renderThreeScene(gripperEditorThreeState);
+    }
     if (state.gripperSandbox.falling) {
       state.gripperSandboxAnimationFrameId = window.requestAnimationFrame(tick);
+    } else {
+      render();
     }
   };
   state.gripperSandboxAnimationFrameId = window.requestAnimationFrame(tick);
@@ -579,8 +628,9 @@ function withdrawGripperSandboxSupport() {
   }
   state.gripperSandbox.supportWithdrawn = true;
   state.gripperSandbox.falling = true;
-  state.gripperSandbox.velocityY = Math.min(0, state.gripperSandbox.velocityY || 0);
+  state.gripperSandbox.velocityZ = Math.min(0, state.gripperSandbox.velocityZ || 0);
   state.gripperSandbox.lastTickMs = performance.now();
+  state.gripperSandbox.contactState = "released";
   state.gripperMotionPreviewPreset = "open";
   state.gripperMotionPreviewRatio = 1;
   stepGripperSandboxAnimation();
@@ -597,8 +647,13 @@ function renderGripperSandboxInfo() {
     { label: "Product", value: productType.label },
     { label: "Shape", value: productType.shape === "cylindrical-shrink" ? "Shrinked bottles" : "Carton" },
     { label: "Dimensions", value: `${Math.round(payload.length)} x ${Math.round(payload.width)} x ${Math.round(payload.height)} mm` },
+    { label: "Payload count", value: state.gripperSandbox.payloadMode === "recipe-pick" ? payload.boxesPerPick : 1 },
     { label: "Payload", value: state.gripperSandbox.loaded ? "Loaded" : "Not loaded" },
-    { label: "Support", value: state.gripperSandbox.supportWithdrawn ? "Withdrawn" : "Supporting" },
+    { label: "Retention", value: state.gripperSandbox.retentionMode || "-" },
+    { label: "Usable boundary", value: state.gripperSandbox.boundarySummary || "-" },
+    { label: "Payload layout", value: state.gripperSandbox.layoutSummary || "-" },
+    { label: "Boundary fit", value: state.gripperSandbox.boundaryFit == null ? "-" : state.gripperSandbox.boundaryFit ? "Inside" : "Collision / outside" },
+    { label: "Contact", value: state.gripperSandbox.contactState || "-" },
     { label: "Gravity", value: state.gripperSandbox.falling ? "Falling" : state.gripperSandbox.loaded ? "Stable" : "-" },
   ];
   elements.gripperSandboxInfo.innerHTML = items
@@ -1006,9 +1061,15 @@ const state = {
     loaded: false,
     supportWithdrawn: false,
     falling: false,
-    payloadCenterY: null,
-    velocityY: 0,
+    payloadCenterZ: null,
+    velocityZ: 0,
     lastTickMs: 0,
+    contactState: "empty",
+    retentionMode: "unclassified",
+    boundaryFit: null,
+    boundaryKey: "",
+    boundarySummary: "-",
+    layoutSummary: "-",
   },
   hostPatternCache: {},
   hostPatternRequests: {},
@@ -9454,65 +9515,141 @@ function addGripperSandboxFloor(root, size) {
   return floorY;
 }
 
-function updateGripperSandboxPhysics(size, payloadHeight) {
+function addGripperSandboxBoundary(root, boundary, fit = null) {
+  if (!root || !boundary) {
+    return;
+  }
+  const color = fit === false ? 0xff6b6b : 0x4fc3f7;
+  const geometry = new THREE.BoxGeometry(boundary.width, boundary.height, boundary.depth);
+  const volume = new THREE.LineSegments(
+    new THREE.EdgesGeometry(geometry),
+    new THREE.LineBasicMaterial({ color, transparent: true, opacity: 0.88 }),
+  );
+  volume.name = "gripperPayloadBoundary";
+  volume.position.set(0, boundary.minZ + boundary.height / 2, 0);
+  root.add(volume);
+
+  const support = new THREE.Mesh(
+    new THREE.BoxGeometry(boundary.width, 6, boundary.depth),
+    new THREE.MeshStandardMaterial({
+      color: 0xf0c36b,
+      transparent: true,
+      opacity: state.gripperSandbox.supportWithdrawn ? 0.08 : 0.3,
+      roughness: 0.7,
+      metalness: 0,
+      depthWrite: false,
+    }),
+  );
+  support.name = "gripperPayloadSupportPlane";
+  support.position.set(0, boundary.supportZ - 3, 0);
+  root.add(support);
+}
+
+function updateGripperSandboxPhysics(boundary, payloadHeight, floorZ) {
   if (!state.gripperSandbox.loaded) {
     return null;
   }
-  const floorY = -size.y / 2 - 50;
-  const restY = floorY + payloadHeight / 2;
-  if (state.gripperSandbox.payloadCenterY == null) {
-    state.gripperSandbox.payloadCenterY = -size.y / 2 + 12 + payloadHeight / 2;
+  if (state.gripperSandbox.payloadCenterZ == null) {
+    state.gripperSandbox.payloadCenterZ = boundary.supportZ + payloadHeight / 2;
     state.gripperSandbox.lastTickMs = performance.now();
   }
   if (!state.gripperSandbox.falling) {
     return {
-      floorY,
-      payloadCenterY: state.gripperSandbox.payloadCenterY,
+      floorZ,
+      payloadCenterZ: state.gripperSandbox.payloadCenterZ,
     };
   }
   const now = performance.now();
   const dt = Math.min(0.05, Math.max(0.001, (now - (state.gripperSandbox.lastTickMs || now)) / 1000));
   state.gripperSandbox.lastTickMs = now;
-  state.gripperSandbox.velocityY -= 9810 * dt;
-  state.gripperSandbox.payloadCenterY += state.gripperSandbox.velocityY * dt;
-  if (state.gripperSandbox.payloadCenterY <= restY) {
-    state.gripperSandbox.payloadCenterY = restY;
-    state.gripperSandbox.velocityY = 0;
+  const nextBody = stepGravityBody(
+    { centerZ: state.gripperSandbox.payloadCenterZ, velocityZ: state.gripperSandbox.velocityZ },
+    { dtSeconds: dt, floorZ, height: payloadHeight },
+  );
+  state.gripperSandbox.payloadCenterZ = nextBody.centerZ;
+  state.gripperSandbox.velocityZ = nextBody.velocityZ;
+  if (nextBody.resting) {
     state.gripperSandbox.falling = false;
     state.gripperSandbox.supportWithdrawn = true;
+    state.gripperSandbox.contactState = "floor";
   }
   return {
-    floorY,
-    payloadCenterY: state.gripperSandbox.payloadCenterY,
+    floorZ,
+    payloadCenterZ: state.gripperSandbox.payloadCenterZ,
   };
 }
 
-function addGripperSandboxPayload(root, config, size) {
-  if (!root || !size || !state.gripperSandbox.loaded) {
-    return;
+function addGripperSandboxPayload(root, config, size, transfer) {
+  if (!root || !size) {
+    return null;
   }
   const payload = getGripperSandboxPayloadDefinition(config);
   const productType = payload.productType;
-  const physics = updateGripperSandboxPhysics(size, payload.height);
-  if (!physics) {
-    return;
+  const floorZ = -size.y / 2 - 50;
+  const boundary = createPayloadBoundary(transfer, {
+    width: Math.max(100, size.x * 0.8),
+    depth: Math.max(100, size.z * 0.8),
+    height: Math.max(payload.height, size.y * 0.7),
+    supportZ: -size.y / 2 + 12,
+  });
+  const requestedCount = state.gripperSandbox.payloadMode === "recipe-pick" ? payload.boxesPerPick : 1;
+  const layout = buildPayloadLayout(payload, boundary, requestedCount);
+  state.gripperSandbox.retentionMode = inferRetentionMode(transfer);
+  state.gripperSandbox.boundarySummary = `${Math.round(boundary.width)} x ${Math.round(boundary.depth)} x ${Math.round(boundary.height)} mm`;
+  state.gripperSandbox.layoutSummary = `${layout.columns} x ${layout.rows}, R${layout.rotation}`;
+  const boundaryKey = [boundary.width, boundary.depth, boundary.height, boundary.supportZ, payload.height, requestedCount].join(":");
+  if (state.gripperSandbox.boundaryKey !== boundaryKey && !state.gripperSandbox.supportWithdrawn) {
+    state.gripperSandbox.payloadCenterZ = null;
   }
-  const payloadBox = {
-    length: payload.length,
-    width: payload.width,
-    height: payload.height,
-    x: 0,
-    y: 0,
-    z: physics.payloadCenterY,
-    rotation: 0,
-  };
+  state.gripperSandbox.boundaryKey = boundaryKey;
+
+  if (!state.gripperSandbox.loaded) {
+    addGripperSandboxBoundary(root, boundary, null);
+    return { boundary, layout, floorZ };
+  }
+
+  const physics = updateGripperSandboxPhysics(boundary, payload.height, floorZ);
+  if (!physics) {
+    return { boundary, layout, floorZ };
+  }
+  const fit = evaluatePayloadBounds(layout, boundary, physics.payloadCenterZ);
+  state.gripperSandbox.boundaryFit = fit.fits;
+  if (!state.gripperSandbox.falling && !state.gripperSandbox.supportWithdrawn) {
+    state.gripperSandbox.contactState = fit.fits ? "supported" : "boundary-collision";
+  }
+  addGripperSandboxBoundary(root, boundary, fit.fits);
+
   const payloadConfig = {
     productShape: productType.shape,
     productTypeId: productType.id,
   };
-  const payloadMesh = makeBoxMesh(payloadBox, 0x89b8cc, payloadConfig, {});
-  payloadMesh.name = "gripperSandboxPayload";
-  root.add(payloadMesh);
+  const payloadGroup = new THREE.Group();
+  payloadGroup.name = "gripperSandboxPayloadGroup";
+  payloadGroup.position.y = physics.payloadCenterZ;
+  payloadGroup.userData.floorZ = floorZ;
+  payloadGroup.userData.payloadHeight = payload.height;
+  payloadGroup.userData.layout = layout;
+  payloadGroup.userData.boundary = boundary;
+  layout.boxes.forEach((box, index) => {
+    const payloadMesh = makeBoxMesh(
+      {
+        length: payload.length,
+        width: payload.width,
+        height: payload.height,
+        x: box.x,
+        y: box.y,
+        z: 0,
+        rotation: box.rotation,
+      },
+      fit.fits ? 0x89b8cc : 0xff7a7a,
+      payloadConfig,
+      {},
+    );
+    payloadMesh.name = `gripperSandboxPayload_${index + 1}`;
+    payloadGroup.add(payloadMesh);
+  });
+  root.add(payloadGroup);
+  return { boundary, layout, fit, floorZ };
 }
 
 function scheduleGripperEditorRefresh() {
@@ -9656,8 +9793,9 @@ function drawGripperEditor3D(config) {
   const size = bounds.getSize(new THREE.Vector3());
   const center = bounds.getCenter(new THREE.Vector3());
   root.position.sub(center);
+  const sandboxTransfer = getResolvedGripperTransfer(config);
   addGripperSandboxFloor(root, size);
-  addGripperSandboxPayload(root, config, size);
+  addGripperSandboxPayload(root, config, size, sandboxTransfer);
   const canReuseView =
     targetState.viewState &&
     targetState.lastViewKey === viewKey &&
@@ -10540,8 +10678,12 @@ function attachUi() {
   });
 
   elements.gripperSandboxPayloadMode?.addEventListener("change", () => {
+    const wasLoaded = state.gripperSandbox.loaded;
     state.gripperSandbox.payloadMode = elements.gripperSandboxPayloadMode?.value || "single";
-    renderGripperSandboxInfo();
+    if (wasLoaded) {
+      loadGripperSandboxPayload();
+    }
+    render();
   });
 
   elements.gripperSandboxLoadBtn?.addEventListener("click", () => {

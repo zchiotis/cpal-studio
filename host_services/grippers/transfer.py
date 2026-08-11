@@ -17,6 +17,17 @@ def _pick_face_from_grip_mode(grip_mode):
     return "top"
 
 
+def _infer_retention_mode(contact_mode, support_reference):
+    mode = str(contact_mode or "").strip().lower()
+    if "vacuum" in mode or "suction" in mode:
+        return "vacuum"
+    if "clamp" in mode or "jaw" in mode or "side" in mode:
+        return "clamp"
+    if "fork" in mode or "support" in mode or "bottom" in mode or support_reference == "forks":
+        return "bottom-support"
+    return "unclassified"
+
+
 def _infer_pick_rotation_deg(base_rz, transfer):
     mode = _normalize_orientation_mode(transfer.get("pickOrientationMode"), "align-ingress")
     if mode == "inherit-pick":
@@ -60,6 +71,8 @@ def evaluate_gripper_transfer(payload):
     pick_ingress_direction = _normalize_direction(transfer.get("pickIngressDirection")) or _normalize_direction(semantics.get("attachDirection")) or "+x"
     place_egress_direction = _normalize_direction(transfer.get("placeEgressDirection")) or pick_ingress_direction
     place_motion_mode = str(transfer.get("placeMotionMode") or "translate-place-withdraw").strip() or "translate-place-withdraw"
+    contact_mode = str(semantics.get("contactMode") or asset.get("engine") or asset.get("family") or "").strip()
+    retention_mode = _infer_retention_mode(contact_mode, support_reference)
 
     estimated_pick_span_width = box_width * boxes_per_pick
     estimated_pick_span_depth = box_length
@@ -91,10 +104,24 @@ def evaluate_gripper_transfer(payload):
             "estimatedPickSpanDepthMm": round(estimated_pick_span_depth, 2),
         },
         "contact": {
-            "mode": str(semantics.get("contactMode") or asset.get("engine") or asset.get("family") or "").strip(),
+            "mode": contact_mode,
             "supportReference": support_reference,
             "stopReference": stop_reference,
             "pickFace": _pick_face_from_grip_mode(config.get("gripMode")),
+        },
+        "physics": {
+            "model": "rigid-payload-aabb-v1",
+            "gravityAxis": "-z",
+            "gravityMmS2": 9810,
+            "retentionMode": retention_mode,
+            "releaseAction": "withdraw-support" if retention_mode == "bottom-support" else "release-grip",
+            "payloadBoundary": {
+                "reference": "contact-support",
+                "widthMm": round(usable_width, 2),
+                "depthMm": round(usable_depth, 2),
+                "heightMm": round(usable_height, 2),
+                "offsetZMm": round(payload_offset_z, 2),
+            },
         },
         "motion": {
             "pickIngressDirection": pick_ingress_direction,
