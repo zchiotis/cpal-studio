@@ -20,21 +20,51 @@ CPAL Studio is a host-backed palletizing and robot-cell configuration environmen
 
 Requires Python 3.10 or newer.
 
+### Debian / Ubuntu
+
+Do not install the project dependencies with `sudo pip`. Create an isolated virtual environment instead:
+
+```bash
+sudo apt update
+sudo apt install -y python3 python3-venv
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install --upgrade pip
+python -m pip install -r requirements.txt
+cp -n settings.example.json settings.json
+python server.py
+```
+
+The `py` command is the Windows Python launcher and is not available on Linux.
+
+### Windows
+
 ```powershell
 py -3 -m venv .venv
 .venv\Scripts\python -m pip install -r requirements.txt
+.venv\Scripts\python -c "from pathlib import Path; Path('settings.json').write_text(Path('settings.example.json').read_text()) if not Path('settings.json').exists() else None"
 .venv\Scripts\python server.py
 ```
 
 Open `http://127.0.0.1:8000`.
 
-The server binds to localhost by default. To expose it deliberately on a trusted network:
+The server binds to localhost by default. To expose it deliberately on a trusted network, use the appropriate command for the host operating system.
+
+Debian / Ubuntu:
+
+```bash
+CPAL_HOST=0.0.0.0 CPAL_PORT=8000 .venv/bin/python server.py
+```
+
+Windows PowerShell:
 
 ```powershell
 $env:CPAL_HOST = "0.0.0.0"
 $env:CPAL_PORT = "8000"
-py -3 server.py
+.venv\Scripts\python server.py
 ```
+
+Then open `http://<server-ip>:8000` from another computer on the trusted network.
 
 ## Runtime Data
 
