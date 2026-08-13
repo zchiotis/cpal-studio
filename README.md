@@ -46,25 +46,25 @@ py -3 -m venv .venv
 .venv\Scripts\python server.py
 ```
 
-Open `http://127.0.0.1:8000`.
+Open `http://127.0.0.1:58473`.
 
 The server binds to localhost by default. To expose it deliberately on a trusted network, use the appropriate command for the host operating system.
 
 Debian / Ubuntu:
 
 ```bash
-CPAL_HOST=0.0.0.0 CPAL_PORT=8000 .venv/bin/python server.py
+CPAL_HOST=0.0.0.0 CPAL_PORT=58473 .venv/bin/python server.py
 ```
 
 Windows PowerShell:
 
 ```powershell
 $env:CPAL_HOST = "0.0.0.0"
-$env:CPAL_PORT = "8000"
+$env:CPAL_PORT = "58473"
 .venv\Scripts\python server.py
 ```
 
-Then open `http://<server-ip>:8000` from another computer on the trusted network.
+Then open `http://<server-ip>:58473` from another computer on the trusted network.
 
 ## Runtime Data
 
@@ -76,4 +76,4 @@ Cell resource frames use robot-base coordinates in `name,x,y,z,rx,ry,rz` format.
 
 ## Security Status
 
-The current UI login is an operator workflow gate, not a hardened server authentication system. Keep the host bound to localhost or behind an authenticated reverse proxy/VPN. Do not expose port 8000 directly to an untrusted network. Robot and PLC writes should remain disabled until endpoints and generated packages have been validated offline.
+The current UI login is an operator workflow gate, not a hardened server authentication system. Keep the host bound to localhost or behind an authenticated reverse proxy/VPN. Do not expose port 58473 directly to an untrusted network. Changing the port reduces accidental conflicts but does not provide access control. Robot and PLC writes should remain disabled until endpoints and generated packages have been validated offline.
