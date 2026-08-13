@@ -24,6 +24,11 @@ if [[ ! -f "${SERVER_PATH}" || ! -f "${TEMPLATE_PATH}" ]]; then
   exit 1
 fi
 
+if [[ "${PROJECT_DIR}" =~ [[:space:]] ]]; then
+  echo "The systemd installer does not support whitespace in the repository path: ${PROJECT_DIR}" >&2
+  exit 1
+fi
+
 if [[ ! "${CPAL_PORT}" =~ ^[0-9]+$ ]] || (( CPAL_PORT < 1 || CPAL_PORT > 65535 )); then
   echo "Invalid CPAL_SERVICE_PORT: ${CPAL_PORT}" >&2
   exit 1
@@ -48,5 +53,6 @@ sed \
 
 sudo install -m 0644 "${temporary_unit}" "${UNIT_PATH}"
 sudo systemctl daemon-reload
+sudo systemd-analyze verify "${UNIT_PATH}"
 sudo systemctl enable --now "${SERVICE_NAME}.service"
 sudo systemctl --no-pager --full status "${SERVICE_NAME}.service"
