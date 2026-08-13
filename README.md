@@ -66,6 +66,30 @@ $env:CPAL_PORT = "58473"
 
 Then open `http://<server-ip>:58473` from another computer on the trusted network.
 
+### Debian systemd service
+
+After the virtual environment and dependencies have been installed, install CPAL Studio as a boot service from the repository root:
+
+```bash
+./deploy/systemd/install.sh
+```
+
+The installer detects the repository path and current user, installs `cpal-studio.service`, starts it immediately, and enables it at boot. It binds to `0.0.0.0:58473` by default.
+
+Useful service commands:
+
+```bash
+sudo systemctl status cpal-studio
+sudo systemctl restart cpal-studio
+sudo journalctl -u cpal-studio -f
+```
+
+To install with a different bind address or port:
+
+```bash
+CPAL_SERVICE_HOST=127.0.0.1 CPAL_SERVICE_PORT=58473 ./deploy/systemd/install.sh
+```
+
 ## Runtime Data
 
 `settings.json`, `recipes.json`, and `recipes/*.json` are intentionally ignored by Git because they can contain controller addresses, user data and production recipes. Copy `settings.example.json` to `settings.json` for a clean local baseline; the application also creates runtime data as needed.

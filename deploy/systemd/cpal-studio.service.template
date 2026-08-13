@@ -1,0 +1,23 @@
+[Unit]
+Description=CPAL Studio staging server
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=simple
+User=@RUN_USER@
+Group=@RUN_GROUP@
+WorkingDirectory="@PROJECT_DIR@"
+Environment=CPAL_HOST=@CPAL_HOST@
+Environment=CPAL_PORT=@CPAL_PORT@
+ExecStart="@PYTHON_PATH@" "@SERVER_PATH@"
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=20
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target
